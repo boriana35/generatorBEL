@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Генератор на задачи по БЕЛ</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f3ee;
+      margin: 0;
+      padding: 0;
+      color: #2d2d2d;
+    }
+
+    header {
+      background: #8b5e3c;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 25px auto;
+      padding: 20px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    h1, h2 {
+      margin-top: 0;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    button {
+      background: #8b5e3c;
+      color: white;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      margin: 8px 6px 0 0;
+    }
+
+    button:hover {
+      background: #70482d;
+    }
+
+    .secondary {
+      background: #4f6f52;
+    }
+
+    .secondary:hover {
+      background: #3f5a42;
+    }
+
+    .danger {
+      background: #a94442;
+    }
+
+    .danger:hover {
+      background: #843534;
+    }
+
+    #worksheet {
+      background: white;
+      padding: 28px;
+      border-radius: 14px;
+      min-height: 300px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+    }
+
+    .task {
+      margin-bottom: 26px;
+      page-break-inside: avoid;
+    }
+
+    .task-title {
+      font-weight: bold;
+      font-size: 20px;
+      margin-bottom: 12px;
+    }
+
+    .word-box, .sentence-box, .keyword-box {
+      display: inline-block;
+      border: 1px solid #555;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin: 5px;
+      background: #fafafa;
+      font-size: 18px;
+    }
+
+    .answer-line {
+      border-bottom: 1px solid #333;
+      height: 32px;
+      margin: 12px 0;
+    }
+
+    .writing-lines {
+      margin-top: 14px;
+    }
+
+    .writing-lines div {
+      border-bottom: 1px solid #333;
+      height: 34px;
+      margin-bottom: 10px;
+    }
+
+    .small {
+      color: #666;
+      font-size: 14px;
+    }
+
+    @media print {
+      body {
+        background: white;
+      }
+
+      header, .panel, .no-print {
+        display: none !important;
+      }
+
+      main {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+      }
+
+      #worksheet {
+        box-shadow: none;
+        border-radius: 0;
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Генератор на задачи по БЕЛ</h1>
+    <p>Подреждане на думи, подреждане на изречения и писане по ключови думи</p>
+  </header>
+
+  <main>
+    <section class="panel no-print">
+      <h2>Настройки</h2>
+
+      <label for="studentClass">Клас / тема</label>
+      <input id="studentClass" placeholder="Напр. 2. клас – Изречение и текст" />
+
+      <label for="studentName">Поле за име</label>
+      <input id="studentName" value="Име: __________________________  Дата: ______________" />
+
+      <label for="taskType">Вид задача</label>
+      <select id="taskType">
+        <option value="words">Подреди думите в изречение</option>
+        <option value="sentences">Подреди изреченията в текст</option>
+        <option value="keywords">Напиши текст с ключови думи</option>
+      </select>
+
+      <label for="inputText">Текст / изречения / ключови думи</label>
+      <textarea id="inputText" placeholder="За думи: напиши по едно изречение на ред.
+За изречения: напиши всяко изречение на нов ред.
+За ключови думи: напиши думите, разделени със запетая."></textarea>
+
+      <button onclick="generateTask()">Генерирай задача</button>
+      <button class="secondary" onclick="window.print()">Печат / Запази като PDF</button>
+      <button class="danger" onclick="clearWorksheet()">Изчисти</button>
+
+      <p class="small">
+        Съвет: За PDF натисни „Печат / Запази като PDF“ и избери Save as PDF / Запази като PDF.
+      </p>
+    </section>
+
+    <section id="worksheet">
+      <h2 id="worksheetTitle">Работен лист по БЕЛ</h2>
+      <p id="nameLine">Име: __________________________  Дата: ______________</p>
+      <hr>
+
+      <div id="tasks">
+        <p class="small">Тук ще се появят задачите.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHTML(text) {
+      return text
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function cleanWord(word) {
+      return word.trim().replace(/[.,!?;:„“"()]/g, "");
+    }
+
+    function generateTask() {
+      const type = document.getElementById("taskType").value;
+      const input = document.getElementById("inputText").value.trim();
+      const title = document.getElementById("studentClass").value.trim();
+      const nameLine = document.getElementById("studentName").value.trim();
+
+      if (!input) {
+        alert("Моля, въведи текст за задачата.");
+        return;
+      }
+
+      document.getElementById("worksheetTitle").textContent = title || "Работен лист по БЕЛ";
+      document.getElementById("nameLine").textContent = nameLine || "Име: __________________________  Дата: ______________";
+
+      if (type === "words") {
+        generateWordsTask(input);
+      } else if (type === "sentences") {
+        generateSentencesTask(input);
+      } else if (type === "keywords") {
+        generateKeywordsTask(input);
+      }
+    }
+
+    function generateWordsTask(input) {
+      const lines = input.split("\n").map(x => x.trim()).filter(Boolean);
+      let html = "";
+
+      lines.forEach((sentence, index) => {
+        const words = sentence
+          .split(/\s+/)
+          .map(cleanWord)
+          .filter(Boolean);
+
+        const shuffledWords = shuffleArray(words);
+
+        html += `
+          <div class="task">
+            <div class="task-title">Задача ${index + 1}. Подреди думите в правилно изречение.</div>
+            <div>
+              ${shuffledWords.map(word => `<span class="word-box">${escapeHTML(word)}</span>`).join("")}
+            </div>
+            <div class="answer-line"></div>
+            <div class="answer-line"></div>
+          </div>
+        `;
+      });
+
+      document.getElementById("tasks").innerHTML = html;
+    }
+
+    function generateSentencesTask(input) {
+      const sentences = input.split("\n").map(x => x.trim()).filter(Boolean);
+      const shuffledSentences = shuffleArray(sentences);
+
+      let html = `
+        <div class="task">
+          <div class="task-title">Подреди изреченията така, че да се получи свързан текст.</div>
+      `;
+
+      shuffledSentences.forEach((sentence, index) => {
+        html += `
+          <p>
+            <span class="sentence-box">${index + 1}</span>
+            ${escapeHTML(sentence)}
+          </p>
+        `;
+      });
+
+      html += `
+          <p><strong>Напиши текста в правилен ред:</strong></p>
+          <div class="writing-lines">
+            ${sentences.map(() => "<div></div>").join("")}
+          </div>
+        </div>
+      `;
+
+      document.getElementById("tasks").innerHTML = html;
+    }
+
+    function generateKeywordsTask(input) {
+      const keywords = input
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean);
+
+      let html = `
+        <div class="task">
+          <div class="task-title">Напиши кратък текст, като използваш ключовите думи.</div>
+          <p>
+            ${keywords.map(word => `<span class="keyword-box">${escapeHTML(word)}</span>`).join("")}
+          </p>
+          <p><strong>Моят текст:</strong></p>
+          <div class="writing-lines">
+            <div></div><div></div><div></div><div></div><div></div><div></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("tasks").innerHTML = html;
+    }
+
+    function clearWorksheet() {
+      document.getElementById("inputText").value = "";
+      document.getElementById("tasks").innerHTML = '<p class="small">Тук ще се появят задачите.</p>';
+    }
+  </script>
+</body>
+</html>
